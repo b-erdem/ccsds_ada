@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: alire-project/setup-alire@v3
+
+      - name: Build library
+        run: alr build
+
+      - name: Build tests
+        run: alr exec -- gprbuild -P test_ccsds.gpr -p
+
+      - name: Run tests
+        run: |
+          bin/test_space_packets
+          bin/test_time_codes
+          bin/test_stretch
