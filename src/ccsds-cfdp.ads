@@ -143,7 +143,8 @@ package CCSDS.CFDP is
    --  Encode a CFDP PDU header.
    function Encode_PDU_Header (H : CFDP_PDU_Header) return Byte_Array
      with Pre =>
-       H.Source_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
+       H.Version = Current_CFDP_Version
+       and then H.Source_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
        and then H.Dest_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
        and then H.Transaction_Seq <=
          Max_For_Bytes (Positive (H.Trans_Seq_Len)),

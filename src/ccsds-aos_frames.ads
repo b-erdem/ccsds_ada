@@ -91,7 +91,8 @@ package CCSDS.AOS_Frames is
    end record;
 
    --  Encode an AOS frame header into 6 bytes.
-   function Encode_Header (H : AOS_Frame_Header) return AOS_Header_Bytes;
+   function Encode_Header (H : AOS_Frame_Header) return AOS_Header_Bytes
+     with Pre => H.Version = AOS_Version;
 
    --  Decode an AOS frame header from a byte buffer.
    function Decode_Header (Data : Byte_Array) return AOS_Header_Decode_Result

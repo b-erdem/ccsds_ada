@@ -39,7 +39,8 @@ package CCSDS.Space_Packets is
    use type SE_Offset;
 
    --  Encode a Space Packet Header into 6 bytes.
-   function Encode_Header (H : Space_Packet_Header) return Header_Bytes;
+   function Encode_Header (H : Space_Packet_Header) return Header_Bytes
+     with Pre => H.Version = Current_Version;
 
    --  Decode a Space Packet Header from a byte buffer.
    function Decode_Header (Data : Byte_Array) return Header_Decode_Result
@@ -93,7 +94,8 @@ package CCSDS.Space_Packets is
      (H       : Space_Packet_Header;
       Payload : Byte_Array) return Byte_Array
      with Pre =>
-       Payload'First >= 0
+       H.Version = Current_Version
+       and then Payload'First >= 0
        and then Payload'Last < SE_Offset'Last - SE_Offset (Header_Size)
        and then Payload'Length >= 1
        and then Payload'Length <= Max_Data_Size
