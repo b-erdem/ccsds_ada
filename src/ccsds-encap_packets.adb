@@ -15,13 +15,18 @@ package body CCSDS.Encap_Packets is
          when LOL_2        => 2,
          when LOL_4        => 4);
 
-   --  3-bit encoding to Length_Of_Length
+   --  Check if a 3-bit LOL encoding is valid (0, 1, 2, or 4).
+   function Is_Valid_LOL (B : U8) return Boolean is
+     (B = 0 or B = 1 or B = 2 or B = 4);
+
+   --  3-bit encoding to Length_Of_Length (only valid values)
    function Bits_To_LOL (B : U8) return Length_Of_Length is
      (case B is
          when 1      => LOL_1,
          when 2      => LOL_2,
          when 4      => LOL_4,
-         when others => LOL_Variable);
+         when others => LOL_Variable)
+     with Pre => Is_Valid_LOL (B);
 
    -------------------
    -- Encode_Header --
@@ -78,17 +83,21 @@ package body CCSDS.Encap_Packets is
       CF      : constant U16 :=
         Shift_Left (U16 (B2), 8) or U16 (B3);
 
-      H : constant Encap_Packet_Header :=
-        (Protocol     => Proto,
-         Len_Of_Len   => Bits_To_LOL (LOL_Val),
-         User_Defined => UD,
-         Proto_Ext    => PE,
-         CCSDS_Field  => CF);
    begin
       if Version /= U8 (Encap_Version) then
-         return (Status => Err_Invalid_Version, Header => H);
+         return (Status => Err_Invalid_Version,
+                 Header => (others => <>));
       end if;
-      return (Status => OK, Header => H);
+      if not Is_Valid_LOL (LOL_Val) then
+         return (Status => Err_Reserved_LOL,
+                 Header => (others => <>));
+      end if;
+      return (Status => OK,
+              Header => (Protocol     => Proto,
+                         Len_Of_Len   => Bits_To_LOL (LOL_Val),
+                         User_Defined => UD,
+                         Proto_Ext    => PE,
+                         CCSDS_Field  => CF));
    end Decode_Header;
 
    ---------------------

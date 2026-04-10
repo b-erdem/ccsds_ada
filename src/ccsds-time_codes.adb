@@ -166,7 +166,7 @@ package body CCSDS.Time_Codes is
       DL_Bit : constant U8 := Shift_Right (P, 2) and 1;
       Sub_MS : constant U8 := P and 16#03#;
    begin
-      if P_Ext /= 0 or else TC_ID /= 4 then
+      if P_Ext /= 0 or else TC_ID /= 4 or else Sub_MS >= 2 then
          return (Status => Err_Invalid_Pfield,
                  Time   => (others => <>),
                  Length => 0);

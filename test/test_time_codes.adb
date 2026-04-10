@@ -1,6 +1,7 @@
 --  Copyright (C) 2025 Baris Erdem <baris@erdem.dev>
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Command_Line;
 with Ada.Text_IO;
 with Ada.Streams;
 with Interfaces;
@@ -225,6 +226,23 @@ procedure Test_Time_Codes is
                   R.Status = TC.Err_Invalid_Pfield);
    end Test_CDS_Invalid_Pfield;
 
+   procedure Test_CDS_Reserved_SubMS is
+      --  P-field: 0_100_0_0_10 = 0x42 (CDS, Sub_MS = 10, reserved)
+      Data_10 : constant CCSDS.Byte_Array (0 .. 6) :=
+        [16#42#, 16#00#, 16#01#, 16#00#, 16#00#, 16#00#, 16#00#];
+      R_10 : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data_10);
+      --  P-field: 0_100_0_0_11 = 0x43 (CDS, Sub_MS = 11, reserved)
+      Data_11 : constant CCSDS.Byte_Array (0 .. 6) :=
+        [16#43#, 16#00#, 16#01#, 16#00#, 16#00#, 16#00#, 16#00#];
+      R_11 : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data_11);
+   begin
+      TIO.Put_Line ("  CDS reserved sub-ms encodings:");
+      Check_Bool ("cds_sub_ms_10", True,
+                  R_10.Status = TC.Err_Invalid_Pfield);
+      Check_Bool ("cds_sub_ms_11", True,
+                  R_11.Status = TC.Err_Invalid_Pfield);
+   end Test_CDS_Reserved_SubMS;
+
 begin
    TIO.Put_Line ("CCSDS Time Code Tests");
    TIO.Put_Line ("=====================");
@@ -239,12 +257,14 @@ begin
    Test_CDS_24Bit_Day;
    Test_CDS_Roundtrip;
    Test_CDS_Invalid_Pfield;
+   Test_CDS_Reserved_SubMS;
 
    TIO.Put_Line ("=====================");
    TIO.Put_Line (Passes'Image & " passed," & Fails'Image & " failed");
 
    if Fails > 0 then
       TIO.Put_Line ("SOME TESTS FAILED");
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    else
       TIO.Put_Line ("ALL TESTS PASSED");
    end if;

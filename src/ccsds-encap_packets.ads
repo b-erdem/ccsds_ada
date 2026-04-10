@@ -70,7 +70,8 @@ package CCSDS.Encap_Packets is
    type Encap_Decode_Status is
      (OK,
       Err_Truncated,
-      Err_Invalid_Version);
+      Err_Invalid_Version,
+      Err_Reserved_LOL);
 
    type Encap_Decode_Result is record
       Status : Encap_Decode_Status := OK;

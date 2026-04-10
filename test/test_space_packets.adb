@@ -1,6 +1,7 @@
 --  Copyright (C) 2025 Baris Erdem <baris@erdem.dev>
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Command_Line;
 with Ada.Text_IO;
 with Ada.Streams;
 with CCSDS;
@@ -646,6 +647,7 @@ begin
 
    if Fails > 0 then
       TIO.Put_Line ("SOME TESTS FAILED");
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    else
       TIO.Put_Line ("ALL TESTS PASSED");
    end if;

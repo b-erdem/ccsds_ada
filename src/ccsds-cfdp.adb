@@ -26,7 +26,7 @@ package body CCSDS.CFDP is
       for I in 0 .. Len - 1 loop
          Result := Shift_Left (Result, 8)
                    or Unsigned_64 (Data (Pos + SE_Offset (I)));
-         pragma Loop_Invariant (I < Len);
+         pragma Loop_Invariant (Pos + SE_Offset (I) <= Data'Last);
       end loop;
       return Result;
    end Read_Variable_Int;
@@ -50,7 +50,7 @@ package body CCSDS.CFDP is
       for I in reverse 0 .. Len - 1 loop
          Result (Pos + SE_Offset (I)) := Byte (V and 16#FF#);
          V := Shift_Right (V, 8);
-         pragma Loop_Invariant (I >= 0);
+         pragma Loop_Invariant (Pos + SE_Offset (I) <= Result'Last);
       end loop;
    end Write_Variable_Int;
 

@@ -8,3 +8,4 @@ config/
 *.bexch
 *.lexch
 *.cgpr
+AGENTS.md

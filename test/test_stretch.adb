@@ -1,6 +1,7 @@
 --  Copyright (C) 2025 Baris Erdem <baris@erdem.dev>
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Command_Line;
 with Ada.Text_IO;
 with Ada.Streams;
 with Interfaces;
@@ -320,6 +321,41 @@ procedure Test_Stretch is
                   Direction_Of (FSP) = Forward_Link);
    end Test_SLE_Types;
 
+   procedure Test_AOS_Reserved_Spare is
+      --  Valid AOS header but with reserved spare bits set (bits 42-43)
+      --  Byte 5: 0x30 = 00_11_0000 (spare bits = 11, not 00)
+      --  Bytes 0-1: version=1, SCID=0, VCID=0
+      Data : constant CCSDS.Byte_Array (0 .. 5) :=
+        [16#40#, 16#00#, 16#00#, 16#00#, 16#00#, 16#30#];
+      R : constant AOS.AOS_Header_Decode_Result :=
+        AOS.Decode_Header (Data);
+   begin
+      TIO.Put_Line ("  AOS reserved spare bits:");
+      Check_Bool ("aos_spare", True,
+                  R.Status = AOS.Err_Reserved_Spare);
+   end Test_AOS_Reserved_Spare;
+
+   procedure Test_Encap_Reserved_LOL is
+      --  Valid Encap header (version=7) but with reserved LOL value
+      --  Byte 0: 0xE0 = 111_0000_0 (version=7, proto=0, LOL high=0)
+      --  Byte 1: 0xC0 = 11_0000_00 (LOL low=11 => LOL=011, reserved)
+      Data_011 : constant CCSDS.Byte_Array (0 .. 3) :=
+        [16#E0#, 16#C0#, 16#00#, 16#00#];
+      R_011 : constant Encap.Encap_Decode_Result :=
+        Encap.Decode_Header (Data_011);
+      --  LOL = 101: Byte 0 bit0=1, Byte 1 bits7:6=01 => 0xE1, 0x40
+      Data_101 : constant CCSDS.Byte_Array (0 .. 3) :=
+        [16#E1#, 16#40#, 16#00#, 16#00#];
+      R_101 : constant Encap.Encap_Decode_Result :=
+        Encap.Decode_Header (Data_101);
+   begin
+      TIO.Put_Line ("  Encap reserved LOL encodings:");
+      Check_Bool ("encap_lol_011", True,
+                  R_011.Status = Encap.Err_Reserved_LOL);
+      Check_Bool ("encap_lol_101", True,
+                  R_101.Status = Encap.Err_Reserved_LOL);
+   end Test_Encap_Reserved_LOL;
+
 begin
    TIO.Put_Line ("CCSDS Stretch Goal Tests");
    TIO.Put_Line ("========================");
@@ -327,9 +363,11 @@ begin
    Test_AOS_Encode_Decode;
    Test_AOS_Extract;
    Test_AOS_Invalid_Version;
+   Test_AOS_Reserved_Spare;
    Test_Encap_Encode_Decode;
    Test_Encap_Is_Encap;
    Test_Encap_Invalid_Version;
+   Test_Encap_Reserved_LOL;
    Test_CFDP_Encode_Decode;
    Test_CFDP_Large_Entities;
    Test_CFDP_Invalid_Version;
@@ -341,6 +379,7 @@ begin
 
    if Fails > 0 then
       TIO.Put_Line ("SOME TESTS FAILED");
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    else
       TIO.Put_Line ("ALL TESTS PASSED");
    end if;

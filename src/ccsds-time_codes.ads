@@ -29,6 +29,7 @@ package CCSDS.Time_Codes is
    pragma SPARK_Mode;
 
    use type SE_Offset;
+   use type Interfaces.Unsigned_32;
 
    ---------------------
    --  CUC Time Code  --
@@ -95,10 +96,31 @@ package CCSDS.Time_Codes is
    --  Encode a CUC P-field byte from a preamble.
    function Encode_CUC_Pfield (P : CUC_Preamble) return Byte;
 
+   --  Maximum value that fits in N coarse octets (1..4).
+   function CUC_Coarse_Max (Len : CUC_Coarse_Octets)
+     return Interfaces.Unsigned_32 is
+     (case Len is
+         when 1 => 16#FF#,
+         when 2 => 16#FFFF#,
+         when 3 => 16#FF_FFFF#,
+         when 4 => Interfaces.Unsigned_32'Last);
+
+   --  Maximum value that fits in N fine octets (0..3).
+   function CUC_Fine_Max (Len : CUC_Fine_Octets)
+     return Interfaces.Unsigned_32 is
+     (case Len is
+         when 0 => 0,
+         when 1 => 16#FF#,
+         when 2 => 16#FFFF#,
+         when 3 => 16#FF_FFFF#);
+
    --  Encode a CUC time code with P-field.
    --  Returns the encoded bytes. Length depends on coarse/fine sizes.
    function Encode_CUC (T : CUC_Time) return Byte_Array
-     with Post =>
+     with Pre =>
+       T.Coarse <= CUC_Coarse_Max (T.Preamble.Coarse_Len)
+       and then T.Fine <= CUC_Fine_Max (T.Preamble.Fine_Len),
+     Post =>
        Encode_CUC'Result'Length =
          1 + SE_Offset (T.Preamble.Coarse_Len) +
          SE_Offset (T.Preamble.Fine_Len);
@@ -150,12 +172,25 @@ package CCSDS.Time_Codes is
        and then Data'Last < SE_Offset'Last
        and then Data'Length >= CDS_Min_Size;
 
+   --  Maximum day value for the selected day length.
+   function CDS_Day_Max (Len : CDS_Day_Length)
+     return Interfaces.Unsigned_32 is
+     (case Len is
+         when Day_16_Bit => 16#FFFF#,
+         when Day_24_Bit => 16#FF_FFFF#);
+
    --  Encode a CDS P-field byte from time parameters.
    function Encode_CDS_Pfield (T : CDS_Time) return Byte;
 
+   --  Maximum milliseconds in one day: 24 * 60 * 60 * 1000 - 1
+   CDS_Max_Milliseconds : constant Interfaces.Unsigned_32 := 86_399_999;
+
    --  Encode a CDS time code with P-field.
    function Encode_CDS (T : CDS_Time) return Byte_Array
-     with Post =>
+     with Pre =>
+       T.Day <= CDS_Day_Max (T.Day_Len)
+       and then T.Milliseconds <= CDS_Max_Milliseconds,
+     Post =>
        Encode_CDS'Result'Length >= CDS_Min_Size
        and Encode_CDS'Result'Length <= CDS_Max_Size;
 

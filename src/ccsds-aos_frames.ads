@@ -82,7 +82,8 @@ package CCSDS.AOS_Frames is
    type AOS_Decode_Status is
      (OK,
       Err_Truncated,
-      Err_Invalid_Version);
+      Err_Invalid_Version,
+      Err_Reserved_Spare);
 
    type AOS_Header_Decode_Result is record
       Status : AOS_Decode_Status := OK;

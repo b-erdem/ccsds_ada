@@ -32,6 +32,7 @@ package CCSDS.CFDP is
    pragma SPARK_Mode;
 
    use type SE_Offset;
+   use type Interfaces.Unsigned_64;
 
    --  CFDP Version (always 001 = 1 for CFDP v4/727.0-B-5)
    type CFDP_Version is range 0 .. 7
@@ -125,9 +126,28 @@ package CCSDS.CFDP is
        and then Data'Last < SE_Offset'Last
        and then Data'Length >= CFDP_Min_Header_Size;
 
+   --  Maximum value that fits in Len bytes (1..8).
+   function Max_For_Bytes (Len : Positive) return Interfaces.Unsigned_64 is
+     (case Len is
+         when 1 => 16#FF#,
+         when 2 => 16#FFFF#,
+         when 3 => 16#FF_FFFF#,
+         when 4 => 16#FFFF_FFFF#,
+         when 5 => 16#FF_FFFF_FFFF#,
+         when 6 => 16#FFFF_FFFF_FFFF#,
+         when 7 => 16#FF_FFFF_FFFF_FFFF#,
+         when 8 => Interfaces.Unsigned_64'Last,
+         when others => 0)
+     with Pre => Len in 1 .. 8;
+
    --  Encode a CFDP PDU header.
    function Encode_PDU_Header (H : CFDP_PDU_Header) return Byte_Array
-     with Post =>
+     with Pre =>
+       H.Source_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
+       and then H.Dest_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
+       and then H.Transaction_Seq <=
+         Max_For_Bytes (Positive (H.Trans_Seq_Len)),
+     Post =>
        Encode_PDU_Header'Result'Length >= CFDP_Min_Header_Size
        and Encode_PDU_Header'Result'Length <= CFDP_Max_Header_Size;
 

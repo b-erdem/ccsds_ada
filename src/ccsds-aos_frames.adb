@@ -87,6 +87,9 @@ package body CCSDS.AOS_Frames is
       CC : constant VC_Count_Cycle :=
         VC_Count_Cycle (B5 and 16#0F#);
 
+      --  Reserved spare bits 42-43 (bits 5:4 of byte 5) must be 00
+      Spare : constant U8 := Shift_Right (B5, 4) and 16#03#;
+
       H : constant AOS_Frame_Header :=
         (Version     => Version,
          SCID        => SCID_Val,
@@ -98,6 +101,9 @@ package body CCSDS.AOS_Frames is
    begin
       if Version /= AOS_Version then
          return (Status => Err_Invalid_Version, Header => H);
+      end if;
+      if Spare /= 0 then
+         return (Status => Err_Reserved_Spare, Header => H);
       end if;
       return (Status => OK, Header => H);
    end Decode_Header;
