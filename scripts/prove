@@ -1,0 +1,60 @@
+#!/bin/bash
+# Run SPARK proofs on ccsds_ada.
+# Requires gnatprove installed via Alire:
+#   alr with gnatprove
+#
+# Usage:
+#   scripts/prove [LEVEL] [TIMEOUT] [MODE]
+#
+# LEVEL   - gnatprove proof level 0-4 (default: 2)
+# TIMEOUT - per-check timeout in seconds (default: 30)
+# MODE    - "core" (default): prove space_packets only
+#           "all": prove everything
+
+set -e
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:$PATH"
+
+CLEANUP=0
+
+cleanup() {
+    if [ "$CLEANUP" = 1 ]; then
+        echo ""
+        echo "Removing temporary gnatprove dependency..."
+        alr with --del gnatprove
+    fi
+}
+trap cleanup EXIT
+
+if ! alr exec -- gnatprove --version > /dev/null 2>&1; then
+    echo "gnatprove not found, adding temporarily..."
+    alr with gnatprove
+    CLEANUP=1
+fi
+
+LEVEL="${1:-2}"
+TIMEOUT="${2:-30}"
+MODE="${3:-core}"
+
+case "$MODE" in
+    core)
+        echo "Proving core packages (space_packets)..."
+        alr exec -- gnatprove -P ccsds_ada.gpr -j0 \
+            --level="$LEVEL" --timeout="$TIMEOUT" \
+            -u ccsds-space_packets.adb
+        ;;
+    all)
+        echo "Proving all packages..."
+        alr exec -- gnatprove -P ccsds_ada.gpr -j0 \
+            --level="$LEVEL" --timeout="$TIMEOUT"
+        ;;
+    *)
+        echo "Unknown mode: $MODE (use core or all)"
+        exit 1
+        ;;
+esac
+
+echo ""
+if [ -f obj/gnatprove/gnatprove.out ]; then
+    grep "Total " obj/gnatprove/gnatprove.out || true
+fi
