@@ -214,6 +214,12 @@ package body CCSDS.Time_Codes is
                   or Unsigned_32 (Data (Pos + 3));
             Pos := Pos + 4;
 
+            if MS > CDS_Max_Milliseconds then
+               return (Status => Err_Invalid_Time,
+                       Time   => (others => <>),
+                       Length => 0);
+            end if;
+
             --  Read optional sub-milliseconds (2 bytes)
             if Has_Sub then
                Sub := Shift_Left (Unsigned_16 (Data (Pos)), 8)

@@ -157,7 +157,8 @@ package CCSDS.Time_Codes is
    type CDS_Decode_Status is
      (OK,
       Err_Truncated,
-      Err_Invalid_Pfield);
+      Err_Invalid_Pfield,
+      Err_Invalid_Time);
 
    type CDS_Decode_Result is record
       Status : CDS_Decode_Status := OK;

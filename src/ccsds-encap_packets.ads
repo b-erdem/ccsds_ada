@@ -52,11 +52,14 @@ package CCSDS.Encap_Packets is
    type Protocol_ID_Extension is range 0 .. 3
      with Size => 2;
 
+   --  User Defined Field (4 bits)
+   subtype User_Defined_Field is U8 range 0 .. 15;
+
    --  Encapsulation Packet Header
    type Encap_Packet_Header is record
       Protocol     : Encap_Protocol_ID      := Encap_Idle;
       Len_Of_Len   : Length_Of_Length        := LOL_Variable;
-      User_Defined : U8                     := 0;  --  only 4 bits used
+      User_Defined : User_Defined_Field     := 0;
       Proto_Ext    : Protocol_ID_Extension  := 0;
       CCSDS_Field  : U16                    := 0;
    end record;

@@ -44,7 +44,7 @@ package body CCSDS.Encap_Packets is
 
       --  Byte 1: [LL UUUU EE]
       --  LOL low 2 bits | User Defined (4 bits) | Proto Extension (2 bits)
-      UD   : constant U8 := H.User_Defined and 16#0F#;
+      UD   : constant U8 := U8 (H.User_Defined);
       PE   : constant U8 := U8 (H.Proto_Ext);
 
       --  Bytes 2-3: CCSDS Defined Field (16 bits)
@@ -77,7 +77,8 @@ package body CCSDS.Encap_Packets is
         Encap_Protocol_ID (Shift_Right (B0, 1) and 16#0F#);
       LOL_Val : constant U8 :=
         Shift_Left (B0 and 16#01#, 2) or Shift_Right (B1, 6);
-      UD      : constant U8 := Shift_Right (B1, 2) and 16#0F#;
+      UD      : constant User_Defined_Field :=
+        User_Defined_Field (Shift_Right (B1, 2) and 16#0F#);
       PE      : constant Protocol_ID_Extension :=
         Protocol_ID_Extension (B1 and 16#03#);
       CF      : constant U16 :=

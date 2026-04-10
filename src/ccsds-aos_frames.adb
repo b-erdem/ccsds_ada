@@ -119,9 +119,11 @@ package body CCSDS.AOS_Frames is
       end if;
       declare
          B0 : constant U8 := U8 (Data (Data'First));
+         B5 : constant U8 := U8 (Data (Data'First + 5));
          Version : constant U8 := Shift_Right (B0, 6) and 16#03#;
+         Spare   : constant U8 := Shift_Right (B5, 4) and 16#03#;
       begin
-         return Version = U8 (AOS_Version);
+         return Version = U8 (AOS_Version) and then Spare = 0;
       end;
    end Is_Valid_Frame;
 
