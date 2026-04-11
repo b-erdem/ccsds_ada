@@ -9,9 +9,17 @@ project Test_Ccsds is
    for Object_Dir use "obj/test";
    for Exec_Dir use "bin";
 
+   type OS_Type is ("macos", "linux", "windows");
+   OS : OS_Type := external ("CCSDS_OS", "linux");
+
    package Linker is
-      for Switches ("Ada") use
-        ("-L/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib");
+      case OS is
+         when "macos" =>
+            for Switches ("Ada") use
+              ("-L/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib");
+         when others =>
+            null;
+      end case;
    end Linker;
 
    package Compiler is
