@@ -41,8 +41,16 @@ package CCSDS.Time_Codes is
    --  Number of fine time octets (0..3)
    type CUC_Fine_Octets is range 0 .. 3;
 
-   --  CUC P-field identifies coarse/fine lengths
+   --  CUC P-field time code ID (CCSDS 301.0-B-4 Section 3.2)
+   --  1 = agency-defined epoch, 2 = CCSDS epoch (1958-01-01 TAI)
+   type CUC_Time_Code_ID is range 1 .. 2;
+
+   CUC_Agency_Epoch : constant CUC_Time_Code_ID := 1;
+   CUC_CCSDS_Epoch  : constant CUC_Time_Code_ID := 2;
+
+   --  CUC P-field identifies epoch, coarse/fine lengths
    type CUC_Preamble is record
+      Time_Code  : CUC_Time_Code_ID  := CUC_Agency_Epoch;
       Coarse_Len : CUC_Coarse_Octets := 4;
       Fine_Len   : CUC_Fine_Octets   := 0;
    end record;
@@ -171,7 +179,12 @@ package CCSDS.Time_Codes is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Length >= CDS_Min_Size;
+       and then Data'Length >= CDS_Min_Size,
+     Post =>
+       (if Decode_CDS'Result.Status = OK then
+          Decode_CDS'Result.Time.Milliseconds <= CDS_Max_Milliseconds
+          and then Decode_CDS'Result.Length in
+            SE_Offset (CDS_Min_Size) .. SE_Offset (CDS_Max_Size));
 
    --  Maximum day value for the selected day length.
    function CDS_Day_Max (Len : CDS_Day_Length)
@@ -194,5 +207,8 @@ package CCSDS.Time_Codes is
      Post =>
        Encode_CDS'Result'Length >= CDS_Min_Size
        and Encode_CDS'Result'Length <= CDS_Max_Size;
+
+   pragma Inline (CUC_Coarse_Max, CUC_Fine_Max);
+   pragma Inline (CDS_Day_Max);
 
 end CCSDS.Time_Codes;

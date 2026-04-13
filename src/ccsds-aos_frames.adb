@@ -14,12 +14,12 @@ package body CCSDS.AOS_Frames is
    function Encode_Header (H : AOS_Frame_Header) return AOS_Header_Bytes is
       Result : AOS_Header_Bytes := [others => 0];
 
-      --  Byte 0: [VV SSSSSS SS]
+      --  Byte 0: [VV CCCCCC]
       --  Version (2 bits) | SCID high 6 bits
       V    : constant U8 := U8 (H.Version);
       SCID_Val : constant U8 := U8 (H.SCID);
 
-      --  Byte 1: [SS VVVVVV]
+      --  Byte 1: [CC VVVVVV]
       --  SCID low 2 bits | VCID (6 bits)
       VCID_Val : constant U8 := U8 (H.VCID);
 

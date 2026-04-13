@@ -447,13 +447,12 @@ procedure Test_Space_Packets is
    end Test_Validation;
 
    ---------------------------------------------------------------
-   --  Test: Idle packet (APID = 0x000 and 0x7FF)
+   --  Test: Idle packet (APID = 0x7FF per CCSDS 133.0-B-1)
    ---------------------------------------------------------------
    procedure Test_Idle_Packets is
    begin
       TIO.Put_Line ("  Idle packet APIDs:");
-      Check_APID ("idle_zero", CCSDS.APID_Idle, 0);
-      Check_APID ("idle_fill", CCSDS.APID_Fill, 16#7FF#);
+      Check_APID ("idle_apid", CCSDS.APID_Idle, 16#7FF#);
 
       --  Encode/decode idle packet
       declare
@@ -623,6 +622,49 @@ procedure Test_Space_Packets is
          SP.Expected_Packet_Length (16#FFFF#) = 65542);
    end Test_Expected_Length;
 
+   ---------------------------------------------------------------
+   --  Test: Version 7 (Encap) rejected by space packet decoder
+   ---------------------------------------------------------------
+   procedure Test_Decode_Version_7 is
+      --  Version = 7 (0xE0 = 111_0_0_000): Encap packet, not space packet
+      Data : constant CCSDS.Byte_Array (0 .. 5) :=
+        [16#E0#, 16#00#, 16#C0#, 16#00#, 16#00#, 16#00#];
+      R : constant CCSDS.Header_Decode_Result :=
+        SP.Decode_Header (Data);
+   begin
+      TIO.Put_Line ("  Decode version 7 (Encap) rejected:");
+      Check_Status
+        ("ver7_reject", CCSDS.Err_Invalid_Version, R.Status);
+      Check_Version ("ver7_parsed", 7, R.Header.Version);
+   end Test_Decode_Version_7;
+
+   ---------------------------------------------------------------
+   --  Test: Max-length packet roundtrip (65536 bytes data)
+   ---------------------------------------------------------------
+   procedure Test_Max_Length_Packet is
+      H : constant CCSDS.Space_Packet_Header :=
+        (Version     => 0,
+         Packet_Type => CCSDS.Telemetry,
+         Sec_Header  => CCSDS.Absent,
+         App_Id      => 1,
+         Seq_Flags   => CCSDS.Standalone,
+         Seq_Count   => 0,
+         Data_Length  => 16#FFFF#);
+      Payload : constant CCSDS.Byte_Array (0 .. 65535) :=
+        [others => 16#AA#];
+      Encoded : constant CCSDS.Byte_Array :=
+        SP.Encode_Packet (H, Payload);
+      R : constant CCSDS.Packet_Decode_Result :=
+        SP.Decode_Packet (Encoded);
+   begin
+      TIO.Put_Line ("  Max-length packet roundtrip:");
+      Check_Bool ("maxpkt_len", True, Encoded'Length = 65542);
+      Check_Status ("maxpkt_status", CCSDS.OK, R.Status);
+      Check_Data_Len ("maxpkt_dlen", 16#FFFF#, R.Header.Data_Length);
+      Check_Bool ("maxpkt_first", True, R.Data_First = 6);
+      Check_Bool ("maxpkt_last", True, R.Data_Last = 65541);
+   end Test_Max_Length_Packet;
+
 begin
    TIO.Put_Line ("CCSDS Space Packet Tests");
    TIO.Put_Line ("========================");
@@ -641,6 +683,8 @@ begin
    Test_Full_Packet_Roundtrip;
    Test_Decode_Packet_Truncated;
    Test_Expected_Length;
+   Test_Decode_Version_7;
+   Test_Max_Length_Packet;
 
    TIO.Put_Line ("========================");
    TIO.Put_Line (Passes'Image & " passed," & Fails'Image & " failed");

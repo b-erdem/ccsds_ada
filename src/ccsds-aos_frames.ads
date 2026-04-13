@@ -99,7 +99,10 @@ package CCSDS.AOS_Frames is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Length >= AOS_Header_Size;
+       and then Data'Length >= AOS_Header_Size,
+     Post =>
+       (if Decode_Header'Result.Status = OK then
+          Decode_Header'Result.Header.Version = AOS_Version);
 
    --  Check if buffer starts with a valid AOS frame header.
    function Is_Valid_Frame (Data : Byte_Array) return Boolean

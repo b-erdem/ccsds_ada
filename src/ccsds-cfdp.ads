@@ -124,10 +124,21 @@ package CCSDS.CFDP is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Length >= CFDP_Min_Header_Size;
+       and then Data'Length >= CFDP_Min_Header_Size,
+     Post =>
+       (if Decode_PDU_Header'Result.Status = OK then
+          Decode_PDU_Header'Result.Header.Version = Current_CFDP_Version
+          and then Decode_PDU_Header'Result.Header_Len >=
+            SE_Offset (CFDP_Min_Header_Size)
+          and then Decode_PDU_Header'Result.Header_Len <=
+            Data'Length);
+
+   --  Byte count for variable-length fields (1..8).
+   subtype Var_Len_Bytes is Positive range 1 .. 8;
 
    --  Maximum value that fits in Len bytes (1..8).
-   function Max_For_Bytes (Len : Positive) return Interfaces.Unsigned_64 is
+   function Max_For_Bytes (Len : Var_Len_Bytes)
+     return Interfaces.Unsigned_64 is
      (case Len is
          when 1 => 16#FF#,
          when 2 => 16#FFFF#,
@@ -136,18 +147,16 @@ package CCSDS.CFDP is
          when 5 => 16#FF_FFFF_FFFF#,
          when 6 => 16#FFFF_FFFF_FFFF#,
          when 7 => 16#FF_FFFF_FFFF_FFFF#,
-         when 8 => Interfaces.Unsigned_64'Last,
-         when others => 0)
-     with Pre => Len in 1 .. 8;
+         when 8 => Interfaces.Unsigned_64'Last);
 
    --  Encode a CFDP PDU header.
    function Encode_PDU_Header (H : CFDP_PDU_Header) return Byte_Array
      with Pre =>
        H.Version = Current_CFDP_Version
-       and then H.Source_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
-       and then H.Dest_Entity <= Max_For_Bytes (Positive (H.Entity_Len))
+       and then H.Source_Entity <= Max_For_Bytes (Var_Len_Bytes (H.Entity_Len))
+       and then H.Dest_Entity <= Max_For_Bytes (Var_Len_Bytes (H.Entity_Len))
        and then H.Transaction_Seq <=
-         Max_For_Bytes (Positive (H.Trans_Seq_Len)),
+         Max_For_Bytes (Var_Len_Bytes (H.Trans_Seq_Len)),
      Post =>
        Encode_PDU_Header'Result'Length >= CFDP_Min_Header_Size
        and Encode_PDU_Header'Result'Length <= CFDP_Max_Header_Size;
@@ -195,5 +204,7 @@ package CCSDS.CFDP is
       CC_Unsupported_Checksum,
       CC_Suspend_Received,
       CC_Cancel_Received);
+
+   pragma Inline (Max_For_Bytes, Directive_To_Code);
 
 end CCSDS.CFDP;

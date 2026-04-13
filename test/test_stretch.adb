@@ -356,6 +356,216 @@ procedure Test_Stretch is
                   R_101.Status = Encap.Err_Reserved_LOL);
    end Test_Encap_Reserved_LOL;
 
+   procedure Test_Encap_Reserved_LOL_110_111 is
+      --  LOL = 110: Byte 0 bit0=1, Byte 1 bits7:6=10 => 0xE1, 0x80
+      Data_110 : constant CCSDS.Byte_Array (0 .. 3) :=
+        [16#E1#, 16#80#, 16#00#, 16#00#];
+      R_110 : constant Encap.Encap_Decode_Result :=
+        Encap.Decode_Header (Data_110);
+      --  LOL = 111: Byte 0 bit0=1, Byte 1 bits7:6=11 => 0xE1, 0xC0
+      Data_111 : constant CCSDS.Byte_Array (0 .. 3) :=
+        [16#E1#, 16#C0#, 16#00#, 16#00#];
+      R_111 : constant Encap.Encap_Decode_Result :=
+        Encap.Decode_Header (Data_111);
+   begin
+      TIO.Put_Line ("  Encap reserved LOL 110/111:");
+      Check_Bool ("encap_lol_110", True,
+                  R_110.Status = Encap.Err_Reserved_LOL);
+      Check_Bool ("encap_lol_111", True,
+                  R_111.Status = Encap.Err_Reserved_LOL);
+   end Test_Encap_Reserved_LOL_110_111;
+
+   procedure Test_Encap_LOL_Roundtrips is
+   begin
+      TIO.Put_Line ("  Encap LOL roundtrips:");
+      --  LOL_Variable
+      declare
+         H : constant Encap.Encap_Packet_Header :=
+           (Protocol     => Encap.Encap_Idle,
+            Len_Of_Len   => Encap.LOL_Variable,
+            User_Defined => 0,
+            Proto_Ext    => 0,
+            CCSDS_Field  => 0);
+         Enc : constant Encap.Encap_Header_Bytes := Encap.Encode_Header (H);
+         R   : constant Encap.Encap_Decode_Result := Encap.Decode_Header (Enc);
+      begin
+         Check_Bool ("lol_var_ok", True, R.Status = Encap.OK);
+         Check_Bool ("lol_var_rt", True,
+                     R.Header.Len_Of_Len = Encap.LOL_Variable);
+      end;
+      --  LOL_1
+      declare
+         H : constant Encap.Encap_Packet_Header :=
+           (Protocol     => Encap.Encap_IPv4,
+            Len_Of_Len   => Encap.LOL_1,
+            User_Defined => 0,
+            Proto_Ext    => 0,
+            CCSDS_Field  => 0);
+         Enc : constant Encap.Encap_Header_Bytes := Encap.Encode_Header (H);
+         R   : constant Encap.Encap_Decode_Result := Encap.Decode_Header (Enc);
+      begin
+         Check_Bool ("lol_1_ok", True, R.Status = Encap.OK);
+         Check_Bool ("lol_1_rt", True,
+                     R.Header.Len_Of_Len = Encap.LOL_1);
+      end;
+      --  LOL_4
+      declare
+         H : constant Encap.Encap_Packet_Header :=
+           (Protocol     => Encap.Encap_IPv6,
+            Len_Of_Len   => Encap.LOL_4,
+            User_Defined => 15,
+            Proto_Ext    => 3,
+            CCSDS_Field  => 16#FFFF#);
+         Enc : constant Encap.Encap_Header_Bytes := Encap.Encode_Header (H);
+         R   : constant Encap.Encap_Decode_Result := Encap.Decode_Header (Enc);
+      begin
+         Check_Bool ("lol_4_ok", True, R.Status = Encap.OK);
+         Check_Bool ("lol_4_rt", True,
+                     R.Header.Len_Of_Len = Encap.LOL_4);
+         Check_Bool ("lol_4_ud", True, R.Header.User_Defined = 15);
+         Check_Bool ("lol_4_pe", True, R.Header.Proto_Ext = 3);
+         Check_Bool ("lol_4_cf", True, R.Header.CCSDS_Field = 16#FFFF#);
+      end;
+   end Test_Encap_LOL_Roundtrips;
+
+   ---------------------------------------------------------------
+   --  AOS Boundary Value Tests
+   ---------------------------------------------------------------
+   procedure Test_AOS_Boundary_Values is
+   begin
+      TIO.Put_Line ("  AOS boundary values:");
+      --  SCID=0, VCID=0, Frame_Count=0
+      declare
+         H : constant AOS.AOS_Frame_Header :=
+           (Version     => AOS.AOS_Version,
+            SCID        => 0,
+            VCID        => 0,
+            Frame_Count => 0,
+            Signaling   => (Replay      => AOS.Not_Replay,
+                            Count_Usage => AOS.Nominal,
+                            Count_Cycle => 0));
+         Enc : constant AOS.AOS_Header_Bytes := AOS.Encode_Header (H);
+         R   : constant AOS.AOS_Header_Decode_Result :=
+           AOS.Decode_Header (Enc);
+      begin
+         Check_Bool ("aos_zero_ok", True, R.Status = AOS.OK);
+         Check_Bool ("aos_zero_scid", True, R.Header.SCID = 0);
+         Check_Bool ("aos_zero_vcid", True, R.Header.VCID = 0);
+         Check_Bool ("aos_zero_fc", True, R.Header.Frame_Count = 0);
+      end;
+      --  SCID=255 (max), VCID=63 (max), Frame_Count=0xFFFFFF (max)
+      declare
+         H : constant AOS.AOS_Frame_Header :=
+           (Version     => AOS.AOS_Version,
+            SCID        => 255,
+            VCID        => 63,
+            Frame_Count => 16#FFFFFF#,
+            Signaling   => (Replay      => AOS.Replay,
+                            Count_Usage => AOS.Redundant,
+                            Count_Cycle => 15));
+         Enc : constant AOS.AOS_Header_Bytes := AOS.Encode_Header (H);
+         R   : constant AOS.AOS_Header_Decode_Result :=
+           AOS.Decode_Header (Enc);
+      begin
+         Check_Bool ("aos_max_ok", True, R.Status = AOS.OK);
+         Check_Bool ("aos_max_scid", True, R.Header.SCID = 255);
+         Check_Bool ("aos_max_vcid", True, R.Header.VCID = 63);
+         Check_Bool ("aos_max_fc", True,
+                     R.Header.Frame_Count = 16#FFFFFF#);
+         Check_Bool ("aos_max_replay", True,
+                     R.Header.Signaling.Replay = AOS.Replay);
+         Check_Bool ("aos_max_usage", True,
+                     R.Header.Signaling.Count_Usage = AOS.Redundant);
+         Check_Bool ("aos_max_cycle", True,
+                     R.Header.Signaling.Count_Cycle = 15);
+      end;
+   end Test_AOS_Boundary_Values;
+
+   ---------------------------------------------------------------
+   --  CFDP Truncated Input Test
+   ---------------------------------------------------------------
+   procedure Test_CFDP_Truncated is
+      --  7 bytes minimum, but entity/seq lengths need more
+      --  Build a header that says entity_len=4, seq_len=4 => needs 4+12=16
+      --  but provide only 7 bytes (minimum to pass precondition)
+      Data : constant CCSDS.Byte_Array (0 .. 6) :=
+        [16#20#, 16#00#, 16#00#, 16#33#,
+         16#00#, 16#00#, 16#00#];
+      R : constant CFDP.CFDP_Decode_Result :=
+        CFDP.Decode_PDU_Header (Data);
+   begin
+      TIO.Put_Line ("  CFDP truncated input:");
+      Check_Bool ("cfdp_trunc", True,
+                  R.Status = CFDP.Err_Truncated);
+   end Test_CFDP_Truncated;
+
+   ---------------------------------------------------------------
+   --  CFDP 1-byte Entity ID Test
+   ---------------------------------------------------------------
+   procedure Test_CFDP_1_Byte_Entities is
+      H : constant CFDP.CFDP_PDU_Header :=
+        (Version         => CFDP.Current_CFDP_Version,
+         PDU_Kind        => CFDP.File_Directive,
+         Dir             => CFDP.Toward_Receiver,
+         Trans_Mode      => CFDP.Acknowledged,
+         CRC             => CFDP.CRC_Not_Present,
+         Large_File      => CFDP.Small_File,
+         Data_Field_Len  => 0,
+         Seg_Control     => CFDP.Boundaries_Preserved,
+         Entity_Len      => 1,
+         Seg_Meta        => CFDP.Not_Present,
+         Trans_Seq_Len   => 1,
+         Source_Entity   => 16#AB#,
+         Transaction_Seq => 16#CD#,
+         Dest_Entity     => 16#EF#);
+      Encoded : constant CCSDS.Byte_Array :=
+        CFDP.Encode_PDU_Header (H);
+      R : constant CFDP.CFDP_Decode_Result :=
+        CFDP.Decode_PDU_Header (Encoded);
+   begin
+      TIO.Put_Line ("  CFDP 1-byte entity IDs:");
+      Check_Bool ("cfdp_1b_ok", True, R.Status = CFDP.OK);
+      Check_Bool ("cfdp_1b_src", True, R.Header.Source_Entity = 16#AB#);
+      Check_Bool ("cfdp_1b_tsn", True, R.Header.Transaction_Seq = 16#CD#);
+      Check_Bool ("cfdp_1b_dst", True, R.Header.Dest_Entity = 16#EF#);
+      Check_Bool ("cfdp_1b_len", True, R.Header_Len = 7);
+   end Test_CFDP_1_Byte_Entities;
+
+   ---------------------------------------------------------------
+   --  CFDP 8-byte Entity ID Test
+   ---------------------------------------------------------------
+   procedure Test_CFDP_8_Byte_Entities is
+      H : constant CFDP.CFDP_PDU_Header :=
+        (Version         => CFDP.Current_CFDP_Version,
+         PDU_Kind        => CFDP.File_Data,
+         Dir             => CFDP.Toward_Sender,
+         Trans_Mode      => CFDP.Unacknowledged,
+         CRC             => CFDP.CRC_Present,
+         Large_File      => CFDP.Large_File,
+         Data_Field_Len  => 512,
+         Seg_Control     => CFDP.Boundaries_Not_Preserved,
+         Entity_Len      => 8,
+         Seg_Meta        => CFDP.Present,
+         Trans_Seq_Len   => 8,
+         Source_Entity   => 16#0102030405060708#,
+         Transaction_Seq => 16#FFFFFFFFFFFFFFFF#,
+         Dest_Entity     => 16#0807060504030201#);
+      Encoded : constant CCSDS.Byte_Array :=
+        CFDP.Encode_PDU_Header (H);
+      R : constant CFDP.CFDP_Decode_Result :=
+        CFDP.Decode_PDU_Header (Encoded);
+   begin
+      TIO.Put_Line ("  CFDP 8-byte entity IDs:");
+      Check_Bool ("cfdp_8b_ok", True, R.Status = CFDP.OK);
+      Check_Bool ("cfdp_8b_src", True,
+                  R.Header.Source_Entity = 16#0102030405060708#);
+      Check_Bool ("cfdp_8b_tsn", True,
+                  R.Header.Transaction_Seq = 16#FFFFFFFFFFFFFFFF#);
+      Check_Bool ("cfdp_8b_dst", True,
+                  R.Header.Dest_Entity = 16#0807060504030201#);
+      Check_Bool ("cfdp_8b_len", True, R.Header_Len = 28);
+   end Test_CFDP_8_Byte_Entities;
+
 begin
    TIO.Put_Line ("CCSDS Stretch Goal Tests");
    TIO.Put_Line ("========================");
@@ -368,10 +578,16 @@ begin
    Test_Encap_Is_Encap;
    Test_Encap_Invalid_Version;
    Test_Encap_Reserved_LOL;
+   Test_Encap_Reserved_LOL_110_111;
+   Test_Encap_LOL_Roundtrips;
+   Test_AOS_Boundary_Values;
    Test_CFDP_Encode_Decode;
    Test_CFDP_Large_Entities;
    Test_CFDP_Invalid_Version;
    Test_CFDP_Is_PDU;
+   Test_CFDP_Truncated;
+   Test_CFDP_1_Byte_Entities;
+   Test_CFDP_8_Byte_Entities;
    Test_SLE_Types;
 
    TIO.Put_Line ("========================");

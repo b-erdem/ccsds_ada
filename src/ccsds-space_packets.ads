@@ -50,8 +50,7 @@ package CCSDS.Space_Packets is
        and then Data'Length >= Header_Size,
      Post =>
        (if Decode_Header'Result.Status = OK then
-          Decode_Header'Result.Header.Version
-             in Packet_Version_Number);
+          Decode_Header'Result.Header.Version = Current_Version);
 
    --  Validate that a byte buffer contains a well-formed Space Packet.
    --  Checks: minimum length, version number, data length vs buffer.
@@ -111,7 +110,14 @@ package CCSDS.Space_Packets is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Last < SE_Offset'Last - SE_Offset (Header_Size);
+       and then Data'Last < SE_Offset'Last - SE_Offset (Header_Size),
+     Post =>
+       (if Decode_Packet'Result.Status = OK then
+          Decode_Packet'Result.Header.Version = Current_Version
+          and then Decode_Packet'Result.Data_First >= Data'First
+          and then Decode_Packet'Result.Data_Last <= Data'Last
+          and then Decode_Packet'Result.Data_First <=
+            Decode_Packet'Result.Data_Last);
 
    --  Compute expected total packet length from header Data_Length field.
    --  Total = Header_Size + Data_Length + 1

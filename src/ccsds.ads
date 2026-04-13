@@ -6,9 +6,11 @@ with Interfaces;
 
 --  CCSDS (Consultative Committee for Space Data Systems) core types.
 --
---  This package provides fundamental types for CCSDS Space Packet
---  Protocol (CCSDS 133.0-B-1). The encoder/decoder in
---  CCSDS.Space_Packets is fully SPARK-proved at Level 2.
+--  Root package providing shared types and subtypes for the CCSDS
+--  protocol suite: Space Packets (133.0-B-1), Time Codes (301.0-B-4),
+--  AOS Transfer Frames (732.0-B-4), Encapsulation Packets (133.1-B-3),
+--  CFDP PDU (727.0-B-5), and SLE identifiers (132.0-B-3).
+--  All child package encoders/decoders are SPARK-proved at Level 2.
 --
 --  Design:
 --    - pragma Pure: no global state, safe for concurrent use
@@ -46,12 +48,11 @@ package CCSDS is
      with Size => 1;
 
    --  CCSDS 133.0-B-1 Section 4.1.2.5: Application Process Identifier
-   --  0x000 = idle packet, 0x001-0x7FE = valid, 0x7FF = idle (fill)
+   --  0x000-0x7FE = valid application APIDs, 0x7FF = idle packet
    type APID_Type is range 0 .. 16#7FF#
      with Size => 11;
 
-   APID_Idle : constant APID_Type := 16#000#;
-   APID_Fill : constant APID_Type := 16#7FF#;
+   APID_Idle : constant APID_Type := 16#7FF#;
 
    --  CCSDS 133.0-B-1 Section 4.1.2.6: Sequence Flags
    type Sequence_Flag is
@@ -92,8 +93,7 @@ package CCSDS is
      (OK,
       Err_Truncated,
       Err_Invalid_Version,
-      Err_Data_Truncated,
-      Err_Trailing_Data);
+      Err_Data_Truncated);
 
    --  Result of header decode operation
    type Header_Decode_Result is record
@@ -148,5 +148,9 @@ package CCSDS is
          when 1 => First_Segment,
          when 2 => Last_Segment,
          when 3 => Standalone);
+
+   pragma Inline (Packet_Type_To_Bit, Bit_To_Packet_Type);
+   pragma Inline (Sec_Header_To_Bit, Bit_To_Sec_Header);
+   pragma Inline (Seq_Flag_To_Bits, Bits_To_Seq_Flag);
 
 end CCSDS;

@@ -4,8 +4,8 @@
 --  CCSDS Encapsulation Packet (CCSDS 133.1-B-3).
 --
 --  Encapsulation Packets allow non-CCSDS protocols (e.g., IP) to be
---  carried over CCSDS space links. They use the same 6-byte primary
---  header structure as Space Packets but with Version Number = 7 (111).
+--  carried over CCSDS space links. They share the version field position
+--  with Space Packets but use a distinct 4-byte header with Version = 7.
 --
 --  Header layout (6 bytes):
 --    [0:2]   Packet Version Number (= 111 = 7)            -- 3 bits
@@ -89,7 +89,10 @@ package CCSDS.Encap_Packets is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Length >= Encap_Header_Size;
+       and then Data'Length >= Encap_Header_Size,
+     Post =>
+       (if Decode_Header'Result.Status = OK then
+          Decode_Header'Result.Header.Len_Of_Len in Length_Of_Length);
 
    --  Check if buffer starts with a valid Encapsulation Packet
    --  (version = 7).

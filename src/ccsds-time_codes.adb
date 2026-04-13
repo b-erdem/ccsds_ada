@@ -47,9 +47,13 @@ package body CCSDS.Time_Codes is
          end if;
 
          declare
+            TC : constant CUC_Time_Code_ID :=
+              CUC_Time_Code_ID (TC_ID);
             R : constant CUC_Decode_Result := Decode_CUC_Implicit
               (Data     => Data (Data'First + 1 .. Data'Last),
-               Preamble => (Coarse_Len => C_Len, Fine_Len => F_Len));
+               Preamble => (Time_Code  => TC,
+                            Coarse_Len => C_Len,
+                            Fine_Len   => F_Len));
          begin
             --  Add 1 for the P-field byte. R.Length is at most 7
             --  (4 coarse + 3 fine), so +1 cannot overflow.
@@ -101,13 +105,14 @@ package body CCSDS.Time_Codes is
    -------------------------
 
    function Encode_CUC_Pfield (P : CUC_Preamble) return Byte is
-      --  P-field: 0_001_CC_FF
-      --  Extension = 0, Time Code ID = 001 (Level 1)
+      --  P-field: 0_TTT_CC_FF
+      --  Extension = 0, TTT = Time Code ID (1 or 2)
       --  CC = Coarse_Len - 1, FF = Fine_Len
+      T : constant U8 := U8 (P.Time_Code);
       C : constant U8 := U8 (P.Coarse_Len) - 1;
       F : constant U8 := U8 (P.Fine_Len);
    begin
-      return Byte (Shift_Left (U8 (1), 4)
+      return Byte (Shift_Left (T, 4)
                    or Shift_Left (C, 2)
                    or F);
    end Encode_CUC_Pfield;

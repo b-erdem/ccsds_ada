@@ -22,6 +22,7 @@ procedure Test_Time_Codes is
    use type TC.CUC_Coarse_Octets;
    use type TC.CUC_Fine_Octets;
    use type TC.CDS_Epoch;
+   use type TC.CUC_Time_Code_ID;
    use type TC.CDS_Day_Length;
 
    Passes : Natural := 0;
@@ -85,7 +86,8 @@ procedure Test_Time_Codes is
 
    procedure Test_CUC_Roundtrip is
       T : constant TC.CUC_Time :=
-        (Preamble => (Coarse_Len => 4, Fine_Len => 2),
+        (Preamble => (Time_Code => TC.CUC_Agency_Epoch,
+                      Coarse_Len => 4, Fine_Len => 2),
          Coarse   => 16#AABBCCDD#,
          Fine     => 16#1234#);
       Encoded : constant CCSDS.Byte_Array := TC.Encode_CUC (T);
@@ -243,6 +245,123 @@ procedure Test_Time_Codes is
                   R_11.Status = TC.Err_Invalid_Pfield);
    end Test_CDS_Reserved_SubMS;
 
+   --  CUC truncated: P-field says 4 coarse + 2 fine but only 3 bytes follow
+   procedure Test_CUC_Truncated is
+      --  P-field 0x1E = 001_11_10: TC_ID=1, Coarse=4, Fine=2
+      Data : constant CCSDS.Byte_Array (0 .. 3) :=
+        [16#1E#, 16#AA#, 16#BB#, 16#CC#];
+      R : constant TC.CUC_Decode_Result := TC.Decode_CUC (Data);
+   begin
+      TIO.Put_Line ("  CUC truncated input:");
+      Check_Bool ("cuc_trunc", True, R.Status = TC.Err_Truncated);
+   end Test_CUC_Truncated;
+
+   --  CUC CCSDS epoch (time code ID = 010) roundtrip
+   procedure Test_CUC_CCSDS_Epoch is
+      --  P-field 0x2C = 010_11_00: TC_ID=2, Coarse=4, Fine=0
+      Data : constant CCSDS.Byte_Array (0 .. 4) :=
+        [16#2C#, 16#00#, 16#01#, 16#00#, 16#00#];
+      R : constant TC.CUC_Decode_Result := TC.Decode_CUC (Data);
+   begin
+      TIO.Put_Line ("  CUC CCSDS epoch (TC_ID=2):");
+      Check_Bool ("cuc_ccsds_ok", True, R.Status = TC.OK);
+      Check_Bool ("cuc_ccsds_tc", True,
+                  R.Time.Preamble.Time_Code = TC.CUC_CCSDS_Epoch);
+      --  Roundtrip: re-encode should preserve time code ID
+      declare
+         Enc : constant CCSDS.Byte_Array := TC.Encode_CUC (R.Time);
+         R2  : constant TC.CUC_Decode_Result := TC.Decode_CUC (Enc);
+      begin
+         Check_Bool ("cuc_ccsds_rt_tc", True,
+                     R2.Time.Preamble.Time_Code = TC.CUC_CCSDS_Epoch);
+         Check_Bool ("cuc_ccsds_rt_c", True,
+                     R2.Time.Coarse = R.Time.Coarse);
+      end;
+   end Test_CUC_CCSDS_Epoch;
+
+   --  CUC extended P-field rejected
+   procedure Test_CUC_Extended_Pfield is
+      --  P-field 0x9C = 1_001_11_00: extension=1 (rejected)
+      Data : constant CCSDS.Byte_Array (0 .. 4) :=
+        [16#9C#, 16#00#, 16#00#, 16#00#, 16#00#];
+      R : constant TC.CUC_Decode_Result := TC.Decode_CUC (Data);
+   begin
+      TIO.Put_Line ("  CUC extended P-field rejected:");
+      Check_Bool ("cuc_ext_pf", True, R.Status = TC.Err_Invalid_Pfield);
+   end Test_CUC_Extended_Pfield;
+
+   --  CUC intermediate lengths (2 and 3 coarse)
+   procedure Test_CUC_Intermediate_Lengths is
+      T2 : constant TC.CUC_Time :=
+        (Preamble => (Time_Code => TC.CUC_Agency_Epoch,
+                      Coarse_Len => 2, Fine_Len => 0),
+         Coarse   => 16#FFFF#,
+         Fine     => 0);
+      E2 : constant CCSDS.Byte_Array := TC.Encode_CUC (T2);
+      R2 : constant TC.CUC_Decode_Result := TC.Decode_CUC (E2);
+
+      T3 : constant TC.CUC_Time :=
+        (Preamble => (Time_Code => TC.CUC_Agency_Epoch,
+                      Coarse_Len => 3, Fine_Len => 3),
+         Coarse   => 16#FF_FFFF#,
+         Fine     => 16#FF_FFFF#);
+      E3 : constant CCSDS.Byte_Array := TC.Encode_CUC (T3);
+      R3 : constant TC.CUC_Decode_Result := TC.Decode_CUC (E3);
+   begin
+      TIO.Put_Line ("  CUC intermediate coarse/fine lengths:");
+      Check_Bool ("cuc_c2_ok", True, R2.Status = TC.OK);
+      Check_Bool ("cuc_c2_val", True, R2.Time.Coarse = 16#FFFF#);
+      Check_Bool ("cuc_c3f3_ok", True, R3.Status = TC.OK);
+      Check_Bool ("cuc_c3f3_c", True, R3.Time.Coarse = 16#FF_FFFF#);
+      Check_Bool ("cuc_c3f3_f", True, R3.Time.Fine = 16#FF_FFFF#);
+   end Test_CUC_Intermediate_Lengths;
+
+   --  CDS truncated: 24-bit day requires 8 bytes, provide 7
+   procedure Test_CDS_Truncated is
+      --  P-field 0x44 = 0_100_0_1_00: CDS, Day_24_Bit, no sub-ms
+      Data : constant CCSDS.Byte_Array (0 .. 6) :=
+        [16#44#, 16#00#, 16#00#, 16#01#, 16#00#, 16#00#, 16#00#];
+      R : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data);
+   begin
+      TIO.Put_Line ("  CDS truncated (24-bit day, short buffer):");
+      Check_Bool ("cds_trunc", True, R.Status = TC.Err_Truncated);
+   end Test_CDS_Truncated;
+
+   --  CDS invalid milliseconds (> 86_399_999)
+   procedure Test_CDS_Invalid_Milliseconds is
+      --  P-field 0x40 = CDS 16-bit day, no sub-ms
+      --  Day = 1, Ms = 86_400_000 = 0x05265C00
+      Data : constant CCSDS.Byte_Array (0 .. 6) :=
+        [16#40#, 16#00#, 16#01#,
+         16#05#, 16#26#, 16#5C#, 16#00#];
+      R : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data);
+   begin
+      TIO.Put_Line ("  CDS invalid milliseconds:");
+      Check_Bool ("cds_bad_ms", True, R.Status = TC.Err_Invalid_Time);
+   end Test_CDS_Invalid_Milliseconds;
+
+   --  CDS boundary: max valid milliseconds and max 24-bit day
+   procedure Test_CDS_Boundary_Values is
+      T : constant TC.CDS_Time :=
+        (Epoch        => TC.Agency_Defined,
+         Day_Len      => TC.Day_24_Bit,
+         Day          => 16#FF_FFFF#,
+         Milliseconds => 86_399_999,
+         Has_Submilli => True,
+         Submilli     => 65535);
+      E : constant CCSDS.Byte_Array := TC.Encode_CDS (T);
+      R : constant TC.CDS_Decode_Result := TC.Decode_CDS (E);
+   begin
+      TIO.Put_Line ("  CDS boundary values:");
+      Check_Bool ("cds_bnd_ok", True, R.Status = TC.OK);
+      Check_Bool ("cds_bnd_epoch", True,
+                  R.Time.Epoch = TC.Agency_Defined);
+      Check_Bool ("cds_bnd_day", True, R.Time.Day = 16#FF_FFFF#);
+      Check_Bool ("cds_bnd_ms", True,
+                  R.Time.Milliseconds = 86_399_999);
+      Check_Bool ("cds_bnd_sub", True, R.Time.Submilli = 65535);
+   end Test_CDS_Boundary_Values;
+
 begin
    TIO.Put_Line ("CCSDS Time Code Tests");
    TIO.Put_Line ("=====================");
@@ -252,12 +371,19 @@ begin
    Test_CUC_Roundtrip;
    Test_CUC_Invalid_Pfield;
    Test_CUC_Min_Coarse;
+   Test_CUC_Truncated;
+   Test_CUC_CCSDS_Epoch;
+   Test_CUC_Extended_Pfield;
+   Test_CUC_Intermediate_Lengths;
    Test_CDS_Decode;
    Test_CDS_With_Submilli;
    Test_CDS_24Bit_Day;
    Test_CDS_Roundtrip;
    Test_CDS_Invalid_Pfield;
    Test_CDS_Reserved_SubMS;
+   Test_CDS_Truncated;
+   Test_CDS_Invalid_Milliseconds;
+   Test_CDS_Boundary_Values;
 
    TIO.Put_Line ("=====================");
    TIO.Put_Line (Passes'Image & " passed," & Fails'Image & " failed");
