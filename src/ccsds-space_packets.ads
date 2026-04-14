@@ -125,4 +125,6 @@ package CCSDS.Space_Packets is
      (DL : Data_Length_Type) return SE_Offset
    is (SE_Offset (DL) + SE_Offset (Header_Size) + 1);
 
+   pragma Inline (Expected_Packet_Length);
+
 end CCSDS.Space_Packets;

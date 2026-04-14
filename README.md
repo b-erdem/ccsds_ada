@@ -19,7 +19,7 @@ All protocol encoders and decoders are **100% SPARK-proved** at Level 2 -- mathe
 
 ## Key properties
 
-- **Formally verified** -- 369 proof obligations, 0 unproved (CVC5/Z3)
+- **Formally verified** -- 381 proof obligations, 0 unproved (CVC5/Z3)
 - **Standards compliant** -- reserved field values rejected, field-width overflow prevented by contract
 - **No heap allocation** -- stack-only, suitable for embedded and safety-critical systems
 - **Stateless** -- `pragma Pure`, no global state, no side effects
@@ -131,15 +131,15 @@ end record;
 
 ```
 SPARK Analysis results   Total   Flow   Provers   Unproved
-Run-time Checks            286      .       286          .
-Assertions                  12      .        12          .
-Functional Contracts        20      .        20          .
-Termination                 43     43         .          .
+Run-time Checks            294      .       294          .
+Assertions                  14      .        14          .
+Functional Contracts        27      .        27          .
+Termination                 44     44         .          .
 Initialization               2      2         .          .
-Total                      369     46       323          .
+Total                      381     46       335          .
 ```
 
-All 369 checks proved. No `pragma Assume` or `Justified` annotations.
+All 381 checks proved. No `pragma Assume` or `Justified` annotations.
 
 ### Running proofs locally
 
@@ -158,9 +158,9 @@ gnatprove -P ccsds_ada.gpr -j0 --level=2 --timeout=30 \
 ```bash
 alr build                                        # build the library
 alr exec -- gprbuild -P test_ccsds.gpr -p        # build tests
-bin/test_space_packets                            # 70 tests
-bin/test_time_codes                               # 45 tests
-bin/test_stretch                                  # 58 tests (AOS, Encap, CFDP, SLE)
+bin/test_space_packets                            # 76 tests
+bin/test_time_codes                               # 74 tests
+bin/test_stretch                                  # 91 tests (AOS, Encap, CFDP, SLE)
 ```
 
 ## Requirements

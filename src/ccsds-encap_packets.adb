@@ -101,14 +101,4 @@ package body CCSDS.Encap_Packets is
                          CCSDS_Field  => CF));
    end Decode_Header;
 
-   ---------------------
-   -- Is_Encap_Packet --
-   ---------------------
-
-   function Is_Encap_Packet (Data : Byte_Array) return Boolean is
-      B0 : constant U8 := U8 (Data (Data'First));
-   begin
-      return (Shift_Right (B0, 5) and 16#07#) = U8 (Encap_Version);
-   end Is_Encap_Packet;
-
 end CCSDS.Encap_Packets;

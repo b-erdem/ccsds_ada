@@ -131,4 +131,6 @@ package CCSDS.SLE is
 
    Reporting_Disabled : constant Reporting_Cycle := 0;
 
+   pragma Inline (Direction_Of);
+
 end CCSDS.SLE;

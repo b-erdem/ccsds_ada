@@ -290,6 +290,58 @@ procedure Test_Time_Codes is
       Check_Bool ("cuc_ext_pf", True, R.Status = TC.Err_Invalid_Pfield);
    end Test_CUC_Extended_Pfield;
 
+   --  Decode_CUC_Implicit: decode without P-field using a fixed preamble
+   procedure Test_CUC_Implicit is
+      --  4-byte coarse, 2-byte fine, no P-field byte
+      Data : constant CCSDS.Byte_Array (0 .. 5) :=
+        [16#00#, 16#00#, 16#00#, 16#42#, 16#80#, 16#00#];
+      P : constant TC.CUC_Preamble :=
+        (Time_Code  => TC.CUC_Agency_Epoch,
+         Coarse_Len => 4,
+         Fine_Len   => 2);
+      R : constant TC.CUC_Decode_Result :=
+        TC.Decode_CUC_Implicit (Data, P);
+   begin
+      TIO.Put_Line ("  CUC implicit (no P-field):");
+      Check_Bool ("cuc_imp_ok", True, R.Status = TC.OK);
+      Check_Bool ("cuc_imp_c", True, R.Time.Coarse = 16#42#);
+      Check_Bool ("cuc_imp_f", True, R.Time.Fine = 16#8000#);
+      Check_Bool ("cuc_imp_len", True, R.Length = 6);
+      --  Boundary: 1-byte coarse, 0 fine
+      declare
+         D2 : constant CCSDS.Byte_Array (0 .. 0) := [16#FF#];
+         P2 : constant TC.CUC_Preamble :=
+           (Time_Code  => TC.CUC_Agency_Epoch,
+            Coarse_Len => 1,
+            Fine_Len   => 0);
+         R2 : constant TC.CUC_Decode_Result :=
+           TC.Decode_CUC_Implicit (D2, P2);
+      begin
+         Check_Bool ("cuc_imp_min_ok", True, R2.Status = TC.OK);
+         Check_Bool ("cuc_imp_min_c", True, R2.Time.Coarse = 16#FF#);
+         Check_Bool ("cuc_imp_min_len", True, R2.Length = 1);
+      end;
+      --  Boundary: 4-byte coarse, 3-byte fine (max)
+      declare
+         D3 : constant CCSDS.Byte_Array (0 .. 6) :=
+           [16#FF#, 16#FF#, 16#FF#, 16#FF#,
+            16#AB#, 16#CD#, 16#EF#];
+         P3 : constant TC.CUC_Preamble :=
+           (Time_Code  => TC.CUC_CCSDS_Epoch,
+            Coarse_Len => 4,
+            Fine_Len   => 3);
+         R3 : constant TC.CUC_Decode_Result :=
+           TC.Decode_CUC_Implicit (D3, P3);
+      begin
+         Check_Bool ("cuc_imp_max_ok", True, R3.Status = TC.OK);
+         Check_Bool ("cuc_imp_max_c", True,
+                     R3.Time.Coarse = 16#FFFF_FFFF#);
+         Check_Bool ("cuc_imp_max_f", True,
+                     R3.Time.Fine = 16#AB_CDEF#);
+         Check_Bool ("cuc_imp_max_len", True, R3.Length = 7);
+      end;
+   end Test_CUC_Implicit;
+
    --  CUC intermediate lengths (2 and 3 coarse)
    procedure Test_CUC_Intermediate_Lengths is
       T2 : constant TC.CUC_Time :=
@@ -374,6 +426,7 @@ begin
    Test_CUC_Truncated;
    Test_CUC_CCSDS_Epoch;
    Test_CUC_Extended_Pfield;
+   Test_CUC_Implicit;
    Test_CUC_Intermediate_Lengths;
    Test_CDS_Decode;
    Test_CDS_With_Submilli;

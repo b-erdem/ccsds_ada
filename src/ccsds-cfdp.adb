@@ -19,7 +19,9 @@ package body CCSDS.CFDP is
        and then Len in 1 .. 8
        and then Pos >= Data'First
        and then Pos <= SE_Offset'Last - SE_Offset (Len)
-       and then Pos + SE_Offset (Len) - 1 <= Data'Last
+       and then Pos + SE_Offset (Len) - 1 <= Data'Last,
+     Post =>
+       Read_Variable_Int'Result <= Max_For_Bytes (Var_Len_Bytes (Len))
    is
       Result : Unsigned_64 := 0;
    begin
@@ -27,6 +29,8 @@ package body CCSDS.CFDP is
          Result := Shift_Left (Result, 8)
                    or Unsigned_64 (Data (Pos + SE_Offset (I)));
          pragma Loop_Invariant (Pos + SE_Offset (I) <= Data'Last);
+         pragma Loop_Invariant
+           (Result <= Max_For_Bytes (Var_Len_Bytes (I + 1)));
       end loop;
       return Result;
    end Read_Variable_Int;

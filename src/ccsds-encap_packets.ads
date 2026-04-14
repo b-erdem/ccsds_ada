@@ -84,7 +84,19 @@ package CCSDS.Encap_Packets is
    --  Encode an Encapsulation Packet header into 4 bytes.
    function Encode_Header (H : Encap_Packet_Header) return Encap_Header_Bytes;
 
+   --  Check if buffer starts with a valid Encapsulation Packet
+   --  (version = 7).
+   function Is_Encap_Packet (Data : Byte_Array) return Boolean is
+     ((Interfaces.Shift_Right (U8 (Data (Data'First)), 5) and 16#07#)
+        = U8 (Encap_Version))
+     with Pre =>
+       Data'First >= 0
+       and then Data'Last < SE_Offset'Last
+       and then Data'Length >= 1;
+
    --  Decode an Encapsulation Packet header from a byte buffer.
+   --  On OK, the buffer is guaranteed to be a valid Encapsulation Packet
+   --  (version = 7) with a non-reserved Length-of-Length value.
    function Decode_Header (Data : Byte_Array) return Encap_Decode_Result
      with Pre =>
        Data'First >= 0
@@ -92,14 +104,8 @@ package CCSDS.Encap_Packets is
        and then Data'Length >= Encap_Header_Size,
      Post =>
        (if Decode_Header'Result.Status = OK then
-          Decode_Header'Result.Header.Len_Of_Len in Length_Of_Length);
+          Is_Encap_Packet (Data));
 
-   --  Check if buffer starts with a valid Encapsulation Packet
-   --  (version = 7).
-   function Is_Encap_Packet (Data : Byte_Array) return Boolean
-     with Pre =>
-       Data'First >= 0
-       and then Data'Last < SE_Offset'Last
-       and then Data'Length >= 1;
+   pragma Inline (Is_Encap_Packet);
 
 end CCSDS.Encap_Packets;

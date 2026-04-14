@@ -84,7 +84,11 @@ package CCSDS.Time_Codes is
      with Pre =>
        Data'First >= 0
        and then Data'Last < SE_Offset'Last
-       and then Data'Length >= CUC_Min_Size;
+       and then Data'Length >= CUC_Min_Size,
+     Post =>
+       (if Decode_CUC'Result.Status = OK then
+          Decode_CUC'Result.Length in
+            SE_Offset (CUC_Min_Size) .. SE_Offset (CUC_Max_Size));
 
    --  Decode a CUC time code without P-field (pre-agreed format).
    function Decode_CUC_Implicit
@@ -97,7 +101,8 @@ package CCSDS.Time_Codes is
          SE_Offset (Preamble.Coarse_Len) +
          SE_Offset (Preamble.Fine_Len),
      Post =>
-       Decode_CUC_Implicit'Result.Length <=
+       Decode_CUC_Implicit'Result.Status = OK
+       and then Decode_CUC_Implicit'Result.Length =
          SE_Offset (Preamble.Coarse_Len) +
          SE_Offset (Preamble.Fine_Len);
 

@@ -119,20 +119,6 @@ package CCSDS.CFDP is
       Header_Len  : SE_Offset := 0;  --  total header bytes consumed
    end record;
 
-   --  Decode a CFDP PDU header from a byte buffer.
-   function Decode_PDU_Header (Data : Byte_Array) return CFDP_Decode_Result
-     with Pre =>
-       Data'First >= 0
-       and then Data'Last < SE_Offset'Last
-       and then Data'Length >= CFDP_Min_Header_Size,
-     Post =>
-       (if Decode_PDU_Header'Result.Status = OK then
-          Decode_PDU_Header'Result.Header.Version = Current_CFDP_Version
-          and then Decode_PDU_Header'Result.Header_Len >=
-            SE_Offset (CFDP_Min_Header_Size)
-          and then Decode_PDU_Header'Result.Header_Len <=
-            Data'Length);
-
    --  Byte count for variable-length fields (1..8).
    subtype Var_Len_Bytes is Positive range 1 .. 8;
 
@@ -148,6 +134,29 @@ package CCSDS.CFDP is
          when 6 => 16#FFFF_FFFF_FFFF#,
          when 7 => 16#FF_FFFF_FFFF_FFFF#,
          when 8 => Interfaces.Unsigned_64'Last);
+
+   --  Decode a CFDP PDU header from a byte buffer.
+   function Decode_PDU_Header (Data : Byte_Array) return CFDP_Decode_Result
+     with Pre =>
+       Data'First >= 0
+       and then Data'Last < SE_Offset'Last
+       and then Data'Length >= CFDP_Min_Header_Size,
+     Post =>
+       (if Decode_PDU_Header'Result.Status = OK then
+          Decode_PDU_Header'Result.Header.Version = Current_CFDP_Version
+          and then Decode_PDU_Header'Result.Header_Len >=
+            SE_Offset (CFDP_Min_Header_Size)
+          and then Decode_PDU_Header'Result.Header_Len <=
+            Data'Length
+          and then Decode_PDU_Header'Result.Header.Source_Entity <=
+            Max_For_Bytes (Var_Len_Bytes
+              (Decode_PDU_Header'Result.Header.Entity_Len))
+          and then Decode_PDU_Header'Result.Header.Dest_Entity <=
+            Max_For_Bytes (Var_Len_Bytes
+              (Decode_PDU_Header'Result.Header.Entity_Len))
+          and then Decode_PDU_Header'Result.Header.Transaction_Seq <=
+            Max_For_Bytes (Var_Len_Bytes
+              (Decode_PDU_Header'Result.Header.Trans_Seq_Len)));
 
    --  Encode a CFDP PDU header.
    function Encode_PDU_Header (H : CFDP_PDU_Header) return Byte_Array
