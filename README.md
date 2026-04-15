@@ -19,7 +19,7 @@ All protocol encoders and decoders are **100% SPARK-proved** at Level 2 -- mathe
 
 ## Key properties
 
-- **Formally verified** -- 381 proof obligations, 0 unproved (CVC5/Z3)
+- **Formally verified** -- 398 proof obligations, 0 unproved (CVC5/Z3)
 - **Standards compliant** -- reserved field values rejected, field-width overflow prevented by contract
 - **No heap allocation** -- stack-only, suitable for embedded and safety-critical systems
 - **Stateless** -- `pragma Pure`, no global state, no side effects
@@ -36,7 +36,7 @@ Or add to your `alire.toml`:
 
 ```toml
 [[depends-on]]
-ccsds_ada = "~0.1.0"
+ccsds_ada = "~0.2.0"
 ```
 
 ## Quick start
@@ -44,7 +44,6 @@ ccsds_ada = "~0.1.0"
 ### Encoding a Space Packet
 
 ```ada
-with Ada.Streams; use Ada.Streams;
 with CCSDS;
 with CCSDS.Space_Packets;
 
@@ -60,10 +59,10 @@ procedure Example is
       Seq_Count   => 1,
       Data_Length  => 3);  --  N-1 encoding: 4 bytes of payload
 
-   Payload : constant Stream_Element_Array (0 .. 3) :=
+   Payload : constant CCSDS.Byte_Array (0 .. 3) :=
      [16#DE#, 16#AD#, 16#BE#, 16#EF#];
 
-   Packet : constant Stream_Element_Array :=
+   Packet : constant CCSDS.Byte_Array :=
      SP.Encode_Packet (Header, Payload);
 begin
    --  Packet is now a 10-byte CCSDS Space Packet
@@ -74,14 +73,13 @@ end Example;
 ### Decoding a Space Packet
 
 ```ada
-with Ada.Streams; use Ada.Streams;
 with CCSDS;
 with CCSDS.Space_Packets;
 
 procedure Example is
    package SP renames CCSDS.Space_Packets;
 
-   Data : constant Stream_Element_Array := ...;  --  raw bytes
+   Data : constant CCSDS.Byte_Array := ...;  --  raw bytes
    R    : constant CCSDS.Packet_Decode_Result := SP.Decode_Packet (Data);
 begin
    if R.Status = CCSDS.OK then
@@ -131,15 +129,15 @@ end record;
 
 ```
 SPARK Analysis results   Total   Flow   Provers   Unproved
-Run-time Checks            294      .       294          .
+Run-time Checks            311      .       311          .
 Assertions                  14      .        14          .
 Functional Contracts        27      .        27          .
 Termination                 44     44         .          .
 Initialization               2      2         .          .
-Total                      381     46       335          .
+Total                      398     46       352          .
 ```
 
-All 381 checks proved. No `pragma Assume` or `Justified` annotations.
+All 398 checks proved. No `pragma Assume` or `Justified` annotations.
 
 ### Running proofs locally
 

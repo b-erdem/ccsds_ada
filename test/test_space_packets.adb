@@ -3,18 +3,16 @@
 
 with Ada.Command_Line;
 with Ada.Text_IO;
-with Ada.Streams;
 with CCSDS;
 with CCSDS.Space_Packets;
 
 procedure Test_Space_Packets is
 
    package TIO renames Ada.Text_IO;
-   package SE renames Ada.Streams;
    package SP renames CCSDS.Space_Packets;
 
-   use type SE.Stream_Element;
-   use type SE.Stream_Element_Offset;
+   use type CCSDS.Byte;
+   use type CCSDS.SE_Offset;
    use type CCSDS.Decode_Status;
    use type CCSDS.Packet_Version_Number;
    use type CCSDS.Packet_Type_Id;
@@ -169,8 +167,8 @@ procedure Test_Space_Packets is
    begin
       if Match then
          for I in 0 .. Expected'Length - 1 loop
-            if Expected (Expected'First + SE.Stream_Element_Offset (I))
-               /= Actual (Actual'First + SE.Stream_Element_Offset (I))
+            if Expected (Expected'First + CCSDS.SE_Offset (I))
+               /= Actual (Actual'First + CCSDS.SE_Offset (I))
             then
                Match := False;
                exit;
@@ -347,7 +345,7 @@ procedure Test_Space_Packets is
    procedure Test_Sequence_Flags is
       type Flag_Test is record
          Flag     : CCSDS.Sequence_Flag;
-         Expected : SE.Stream_Element;
+         Expected : CCSDS.Byte;
       end record;
 
       Tests : constant array (1 .. 4) of Flag_Test :=

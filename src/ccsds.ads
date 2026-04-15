@@ -1,7 +1,7 @@
 --  Copyright (C) 2025 Baris Erdem <baris@erdem.dev>
 --  SPDX-License-Identifier: Apache-2.0
 
-with Ada.Streams;
+with System.Storage_Elements;
 with Interfaces;
 
 --  CCSDS (Consultative Committee for Space Data Systems) core types.
@@ -15,17 +15,19 @@ with Interfaces;
 --  Design:
 --    - pragma Pure: no global state, safe for concurrent use
 --    - No heap allocation: all stack-bounded
---    - Ada.Streams.Stream_Element_Array for binary data
+--    - System.Storage_Elements for binary data (available in Light/ZFP
+--      runtime profiles used in flight software; no Ada.Streams
+--      dependency)
 
 package CCSDS is
 
    pragma Pure;
    pragma SPARK_Mode;
 
-   package SE renames Ada.Streams;
-   subtype Byte is SE.Stream_Element;
-   subtype Byte_Array is SE.Stream_Element_Array;
-   subtype SE_Offset is SE.Stream_Element_Offset;
+   package SSE renames System.Storage_Elements;
+   subtype Byte is SSE.Storage_Element;
+   subtype Byte_Array is SSE.Storage_Array;
+   subtype SE_Offset is SSE.Storage_Offset;
 
    use type Interfaces.Unsigned_8;
 

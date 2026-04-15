@@ -3,7 +3,6 @@
 
 with Ada.Command_Line;
 with Ada.Text_IO;
-with Ada.Streams;
 with Interfaces;
 with CCSDS;
 with CCSDS.AOS_Frames;
@@ -14,12 +13,11 @@ with CCSDS.SLE;
 procedure Test_Stretch is
 
    package TIO renames Ada.Text_IO;
-   package SE renames Ada.Streams;
    package AOS renames CCSDS.AOS_Frames;
    package Encap renames CCSDS.Encap_Packets;
    package CFDP renames CCSDS.CFDP;
 
-   use type SE.Stream_Element_Offset;
+   use type CCSDS.SE_Offset;
    use type Interfaces.Unsigned_8;
    use type Interfaces.Unsigned_16;
    use type Interfaces.Unsigned_64;

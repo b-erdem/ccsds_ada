@@ -3,7 +3,6 @@
 
 with Ada.Command_Line;
 with Ada.Text_IO;
-with Ada.Streams;
 with Interfaces;
 with CCSDS;
 with CCSDS.Time_Codes;
@@ -11,10 +10,9 @@ with CCSDS.Time_Codes;
 procedure Test_Time_Codes is
 
    package TIO renames Ada.Text_IO;
-   package SE renames Ada.Streams;
    package TC renames CCSDS.Time_Codes;
 
-   use type SE.Stream_Element_Offset;
+   use type CCSDS.SE_Offset;
    use type Interfaces.Unsigned_16;
    use type Interfaces.Unsigned_32;
    use type TC.CUC_Decode_Status;
