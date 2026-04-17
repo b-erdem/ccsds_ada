@@ -216,4 +216,30 @@ package CCSDS.CFDP is
 
    pragma Inline (Max_For_Bytes, Directive_To_Code);
 
+   -------------------------------------------------------------------
+   --  CFDP PDU CRC support                                         --
+   --  CCSDS 727.0-B-5 Section 5.2.2                                --
+   -------------------------------------------------------------------
+   --
+   --  When the CRC flag on a PDU is CRC_Present, a two-byte
+   --  CRC-16-CCITT-FALSE trailer is appended to the PDU, computed
+   --  over every preceding byte of the PDU (header + data field).
+
+   PDU_CRC_Size : constant := 2;
+
+   --  Compute the 2-byte PDU CRC over a serialised PDU that does NOT
+   --  yet include its trailer. Caller appends the two trailer bytes
+   --  in big-endian order.
+   function Compute_PDU_CRC (PDU_Body : Byte_Array)
+     return Interfaces.Unsigned_16
+     with Pre => PDU_Body'First >= 0
+                 and then PDU_Body'Last < SE_Offset'Last;
+
+   --  Verify the CRC trailer on a complete PDU (header + data + CRC).
+   function Verify_PDU_CRC (Full : Byte_Array) return Boolean
+     with Pre => Full'First >= 0
+                 and then Full'Last < SE_Offset'Last
+                 and then Full'Length >=
+                   SE_Offset (CFDP_Min_Header_Size) + SE_Offset (PDU_CRC_Size);
+
 end CCSDS.CFDP;

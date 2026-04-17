@@ -124,4 +124,32 @@ package CCSDS.AOS_Frames is
        and then Data'Last < SE_Offset'Last
        and then Data'Length >= AOS_Header_Size;
 
+   -------------------------------------------------------------------
+   --  Frame Error Control Field (FECF) support                     --
+   --  CCSDS 732.0-B-4 Section 4.1.4.4                              --
+   -------------------------------------------------------------------
+   --
+   --  When a managed-parameter FECF is present on an AOS frame, the
+   --  final two octets are a CRC-16-CCITT-FALSE over every preceding
+   --  byte in the frame (primary header + insert zone + data field +
+   --  operational control field, as applicable).
+
+   FECF_Size : constant := 2;
+
+   --  Compute the FECF over an AOS frame body that does NOT yet
+   --  include the trailer. The caller appends Write_BE of the result
+   --  as the frame's last two bytes.
+   function Compute_FECF (Frame_Body : Byte_Array)
+     return Interfaces.Unsigned_16
+     with Pre => Frame_Body'First >= 0
+                 and then Frame_Body'Last < SE_Offset'Last;
+
+   --  Verify the FECF on a full AOS frame (body + 2-byte trailer).
+   --  Returns True iff the trailing two bytes match the CRC-16 of
+   --  everything before them. Requires Full'Length >= FECF_Size.
+   function Verify_FECF (Full : Byte_Array) return Boolean
+     with Pre => Full'First >= 0
+                 and then Full'Last < SE_Offset'Last
+                 and then Full'Length >= AOS_Header_Size + FECF_Size;
+
 end CCSDS.AOS_Frames;

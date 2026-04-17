@@ -1,0 +1,36 @@
+--  Separate project for the runnable examples. Built on demand with
+--    alr exec -- gprbuild -P examples.gpr -p
+--  (the main library / test projects do not pull in these mains).
+
+with "ccsds_ada.gpr";
+
+project Examples is
+
+   for Main use ("space_packet_roundtrip.adb",
+                  "cuc_time_roundtrip.adb",
+                  "aos_fecf.adb",
+                  "cfdp_pdu_with_crc.adb");
+   for Source_Dirs use ("examples");
+   for Object_Dir use "obj/examples";
+   for Exec_Dir use "bin";
+
+   type OS_Type is ("macos", "linux", "windows");
+   OS : OS_Type := external ("CCSDS_OS", "linux");
+
+   package Linker is
+      case OS is
+         when "macos" =>
+            for Switches ("Ada") use
+              ("-L/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib");
+         when others =>
+            null;
+      end case;
+   end Linker;
+
+   package Compiler is
+      for Switches ("Ada") use
+        ("-g", "-O0", "-gnatwa", "-gnatW8",
+         "-gnatyM120", "-gnat2022");
+   end Compiler;
+
+end Examples;

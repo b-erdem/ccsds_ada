@@ -1,3 +1,6 @@
+# CI for ccsds_ada.
+# Runs build, the full test suite, and gnatprove --level=2 on every
+# push / PR against Ubuntu and macOS.
 name: CI
 
 on:
@@ -7,8 +10,12 @@ on:
     branches: [main]
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+  build-test-prove:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -18,10 +25,43 @@ jobs:
         run: alr build
 
       - name: Build tests
-        run: alr exec -- gprbuild -P test_ccsds.gpr -p
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            alr exec -- gprbuild -P test_ccsds.gpr -p -XCCSDS_OS=macos
+          else
+            alr exec -- gprbuild -P test_ccsds.gpr -p -XCCSDS_OS=linux
+          fi
 
       - name: Run tests
         run: |
           bin/test_space_packets
           bin/test_time_codes
           bin/test_stretch
+          bin/test_crc16
+
+      - name: Install gnatprove
+        run: alr with gnatprove
+
+      - name: Run SPARK proof (Level 2)
+        run: |
+          alr exec -- gnatprove -P ccsds_ada.gpr -j0 --level=2 --timeout=30 \
+            -u ccsds-space_packets.adb \
+            -u ccsds-time_codes.adb \
+            -u ccsds-aos_frames.adb \
+            -u ccsds-encap_packets.adb \
+            -u ccsds-cfdp.adb \
+            -u ccsds-crc16.adb
+
+      - name: Verify proof results
+        shell: bash
+        run: |
+          TOTAL_LINE=$(grep "^Total " obj/gnatprove/gnatprove.out)
+          echo "$TOTAL_LINE"
+          UNPROVED=$(echo "$TOTAL_LINE" | awk '{print $NF}')
+          if [ "$UNPROVED" != "." ] && [ "$UNPROVED" != "0" ]; then
+            echo "ERROR: Found unproved checks: $UNPROVED"
+            cat obj/gnatprove/gnatprove.out
+            exit 1
+          fi
+          echo "All SPARK checks proved."

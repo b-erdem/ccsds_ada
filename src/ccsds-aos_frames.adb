@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Interfaces; use Interfaces;
+with CCSDS.CRC16;
 
 package body CCSDS.AOS_Frames is
 
@@ -148,5 +149,23 @@ package body CCSDS.AOS_Frames is
    begin
       return Virtual_Channel_ID (B1 and 16#3F#);
    end Extract_VCID;
+
+   ------------------
+   -- Compute_FECF --
+   ------------------
+
+   function Compute_FECF (Frame_Body : Byte_Array)
+     return Interfaces.Unsigned_16
+   is
+   begin
+      return Interfaces.Unsigned_16 (CCSDS.CRC16.Compute (Frame_Body));
+   end Compute_FECF;
+
+   -----------------
+   -- Verify_FECF --
+   -----------------
+
+   function Verify_FECF (Full : Byte_Array) return Boolean is
+     (CCSDS.CRC16.Verify_Trailer (Full));
 
 end CCSDS.AOS_Frames;

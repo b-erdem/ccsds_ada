@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Interfaces; use Interfaces;
+with CCSDS.CRC16;
 
 package body CCSDS.CFDP is
 
@@ -226,5 +227,23 @@ package body CCSDS.CFDP is
    begin
       return (Shift_Right (B0, 5) and 16#07#) = U8 (Current_CFDP_Version);
    end Is_CFDP_PDU;
+
+   ----------------------
+   -- Compute_PDU_CRC --
+   ----------------------
+
+   function Compute_PDU_CRC (PDU_Body : Byte_Array)
+     return Interfaces.Unsigned_16
+   is
+   begin
+      return Interfaces.Unsigned_16 (CCSDS.CRC16.Compute (PDU_Body));
+   end Compute_PDU_CRC;
+
+   --------------------
+   -- Verify_PDU_CRC --
+   --------------------
+
+   function Verify_PDU_CRC (Full : Byte_Array) return Boolean is
+     (CCSDS.CRC16.Verify_Trailer (Full));
 
 end CCSDS.CFDP;

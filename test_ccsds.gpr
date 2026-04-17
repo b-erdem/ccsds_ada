@@ -4,7 +4,8 @@ project Test_Ccsds is
 
    for Main use ("test_space_packets.adb",
                   "test_time_codes.adb",
-                  "test_stretch.adb");
+                  "test_stretch.adb",
+                  "test_crc16.adb");
    for Source_Dirs use ("test");
    for Object_Dir use "obj/test";
    for Exec_Dir use "bin";
