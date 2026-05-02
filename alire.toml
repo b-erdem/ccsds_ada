@@ -20,3 +20,5 @@ pragma Pure, suitable for embedded flight software and safety-critical
 ground systems.
 """
 
+[[depends-on]]
+gnat = ">=12"

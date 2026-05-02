@@ -6,8 +6,8 @@ Only the latest released minor version receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.2.x   | yes       |
-| < 0.2   | no        |
+| 0.1.x   | yes       |
+| < 0.1   | no        |
 
 ## Reporting a Vulnerability
 
@@ -54,11 +54,10 @@ proofs.
 
 ### Scope / limitations
 
-- **CRC computation is not yet implemented.** AOS Transfer Frame and
-  CFDP PDU headers carry a CRC presence flag but the crate does not
-  currently compute or verify CRC-16-CCITT. If your application relies
-  on CRC for frame integrity, validate CRCs at the application layer
-  or with a separate crate until this lands.
+- **CRC computation is implemented** via `CCSDS.CRC16` (CRC-16-CCITT-FALSE).
+   AOS Transfer Frame FECF and CFDP PDU CRC wrappers are provided by
+   `CCSDS.AOS_Frames` and `CCSDS.CFDP` respectively. If your application
+   relies on CRC for frame integrity, use the provided wrappers.
 - **Idle packets** (APID 0x7FF for Space Packets) are recognised at
   the type level but no special decode / validation logic is applied;
   the application layer is responsible for filtering idle packets if
