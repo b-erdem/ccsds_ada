@@ -1,4 +1,4 @@
---  Copyright (C) 2026 Baris Erdem <baris@erdem.dev>
+--  Copyright (C) 2026 Baris Erdem <brserdem@proton.me>
 --  SPDX-License-Identifier: Apache-2.0
 
 --  Example: AOS Transfer Frame (CCSDS 732.0-B-4) with Frame Error Control

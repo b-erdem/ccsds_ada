@@ -1,4 +1,4 @@
---  Copyright (C) 2026 Baris Erdem <baris@erdem.dev>
+--  Copyright (C) 2026 Baris Erdem <brserdem@proton.me>
 --  SPDX-License-Identifier: Apache-2.0
 
 --  CRC-16-CCITT-FALSE used across the CCSDS protocol suite.

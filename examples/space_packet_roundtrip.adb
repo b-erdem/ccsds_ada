@@ -1,4 +1,4 @@
---  Copyright (C) 2026 Baris Erdem <baris@erdem.dev>
+--  Copyright (C) 2026 Baris Erdem <brserdem@proton.me>
 --  SPDX-License-Identifier: Apache-2.0
 
 --  Example: build a CCSDS Space Packet (CCSDS 133.0-B-1), then parse it

@@ -1,4 +1,4 @@
---  Copyright (C) 2026 Baris Erdem <baris@erdem.dev>
+--  Copyright (C) 2026 Baris Erdem <brserdem@proton.me>
 --  SPDX-License-Identifier: Apache-2.0
 
 --  Example: CFDP PDU (CCSDS 727.0-B-5) with the optional two-byte CRC
