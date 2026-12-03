@@ -226,22 +226,22 @@ procedure Test_Time_Codes is
                   R.Status = TC.Err_Invalid_Pfield);
    end Test_CDS_Invalid_Pfield;
 
-   procedure Test_CDS_Reserved_SubMS is
-      --  P-field: 0_100_0_0_10 = 0x42 (CDS, Sub_MS = 10, reserved)
-      Data_10 : constant CCSDS.Byte_Array (0 .. 6) :=
-        [16#42#, 16#00#, 16#01#, 16#00#, 16#00#, 16#00#, 16#00#];
+   procedure Test_CDS_Unsupported_SubMS is
+      --  P-field: 0_100_0_0_10 = 0x42 (CDS, Sub_MS = 10, picoseconds)
+      Data_10 : constant CCSDS.Byte_Array (0 .. 10) :=
+        [16#42#, 16#00#, 16#01#, others => 0];
       R_10 : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data_10);
       --  P-field: 0_100_0_0_11 = 0x43 (CDS, Sub_MS = 11, reserved)
       Data_11 : constant CCSDS.Byte_Array (0 .. 6) :=
         [16#43#, 16#00#, 16#01#, 16#00#, 16#00#, 16#00#, 16#00#];
       R_11 : constant TC.CDS_Decode_Result := TC.Decode_CDS (Data_11);
    begin
-      TIO.Put_Line ("  CDS reserved sub-ms encodings:");
+      TIO.Put_Line ("  CDS unsupported and reserved sub-ms encodings:");
       Check_Bool ("cds_sub_ms_10", True,
                   R_10.Status = TC.Err_Invalid_Pfield);
       Check_Bool ("cds_sub_ms_11", True,
                   R_11.Status = TC.Err_Invalid_Pfield);
-   end Test_CDS_Reserved_SubMS;
+   end Test_CDS_Unsupported_SubMS;
 
    --  CUC truncated: P-field says 4 coarse + 2 fine but only 3 bytes follow
    procedure Test_CUC_Truncated is
@@ -431,7 +431,7 @@ begin
    Test_CDS_24Bit_Day;
    Test_CDS_Roundtrip;
    Test_CDS_Invalid_Pfield;
-   Test_CDS_Reserved_SubMS;
+   Test_CDS_Unsupported_SubMS;
    Test_CDS_Truncated;
    Test_CDS_Invalid_Milliseconds;
    Test_CDS_Boundary_Values;
