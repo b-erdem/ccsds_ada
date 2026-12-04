@@ -163,7 +163,8 @@ package body CCSDS.Time_Codes is
       --  Bit 3: Epoch (0 = CCSDS 1958, 1 = agency-defined)
       --  Bit 2: Day segment length (0 = 16-bit, 1 = 24-bit)
       --  Bits 1-0: Sub-millisecond resolution
-      --            00 = none, 01 = microseconds, 10/11 = reserved
+      --            00 = none, 01 = microseconds, 10 = picoseconds (unsupported),
+      --            11 = reserved
 
       P_Ext  : constant U8 := Shift_Right (P, 7) and 1;
       TC_ID  : constant U8 := Shift_Right (P, 4) and 16#07#;

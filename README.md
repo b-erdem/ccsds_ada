@@ -93,6 +93,10 @@ end Example;
 
 ### Time codes (CUC/CDS)
 
+The CDS codec supports milliseconds and the optional 16-bit microsecond
+field. It returns `Err_Invalid_Pfield` for the standard 32-bit picosecond
+field and for the reserved resolution code. [CCSDS 301.0-B-4 §3.3](https://ccsds.org/Pubs/301x0b4e1.pdf#page=16)
+
 ```ada
 with CCSDS.Time_Codes;
 
