@@ -36,9 +36,8 @@ Please do not open a public GitHub issue for security reports.
 Time Codes, AOS, Encapsulation, CFDP, SLE) in Ada 2022 with SPARK
 proofs.
 
-- **Functional correctness**: the crate is proved at SPARK Level 2
-  (398 verification conditions, 0 unproved, 0 `pragma Assume`, 0
-  justified checks). Runtime safety (no buffer overflow, array-index
+- **Functional correctness**: the six protocol units in the CI workflow pass
+  SPARK level 2 with zero unproved checks. Runtime safety (no buffer overflow, array-index
   violation, integer overflow on length / sequence fields, or
   uninitialised reads) follows from the proofs.
 - **Strict bounds on every decoder**: each `Decode_*` procedure

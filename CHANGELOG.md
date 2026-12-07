@@ -4,7 +4,11 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-07
+
+- Declare the GNAT 12 minimum for consumers.
+- Clarify the unsupported CDS picosecond field and exercise its full encoding.
+- Update the CI toolchain so the macOS tests run with the native compiler.
 
 ## [0.1.0] - 2026-04-17
 

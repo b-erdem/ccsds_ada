@@ -20,7 +20,7 @@ All protocol encoders and decoders are **100% SPARK-proved** at Level 2 -- mathe
 
 ## Key properties
 
-- **Formally verified** -- 440 proof obligations, 0 unproved (CVC5/Z3)
+- **Formally verified** -- the six protocol units listed below pass level-2 proof checks
 - **Standards compliant** -- reserved field values rejected, field-width overflow prevented by contract
 - **No heap allocation** -- stack-only, suitable for embedded and safety-critical systems
 - **Stateless** -- `pragma Pure`, no global state, no side effects
@@ -37,7 +37,7 @@ Or add to your `alire.toml`:
 
 ```toml
 [[depends-on]]
-ccsds_ada = "~0.1.0"
+ccsds_ada = "~0.1.1"
 ```
 
 ## Quick start
@@ -162,8 +162,8 @@ end record;
 
 ## SPARK proof status
 
-All 440 verification conditions discharged cleanly at SPARK Level 2.
-No `pragma Assume`, no justified checks, no warnings.
+The 3 December 2026 macOS arm64 run discharged all 433 level-2 checks for
+the six units listed below. Proof counts can vary with the toolchain.
 
 ### Running proofs locally
 
